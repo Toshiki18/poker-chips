@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>ポーカーチップ管理</title>
+<meta name="claude:search" content="A poker chip tracker that replaces physical chips for a home game, in Japanese. One phone or tablet sits on the table and runs betting for 2 to 10 players: blinds, antes, call, raise, all-in, side pots, split pots, rebuys and undo. Looks like a claret felt poker table with seats around the pot. Also called a virtual poker chips app or pot calculator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--bg:#5a0f22;--felt:#93203a;--rail:#32110f;--card:#fffaf3;--ink:#2a1113;--soft:#775a57;--line:#e6d5c8;--hot:#ffd84a;--go:#93203a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{min-height:46px;border:0;border-radius:12px;padding:6px 12px;background:#f0e2d6;font-weight:700;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+button.go{background:var(--go);color:#fff}
+:focus-visible{outline:3px solid #1c7fc4;outline-offset:2px}
+input{width:100%;min-height:46px;border:1.5px solid #b89c90;border-radius:10px;padding:6px 10px;background:#fff}
+h1,h2,p{margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#app{min-height:100%;display:grid;grid-template:auto minmax(395px,1fr) auto/minmax(0,1fr)}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;color:#fff}
+header div{flex:1}h1{font-size:17px;font-weight:900;line-height:1.3}#sub{font-size:13px;opacity:.9}
+header button{background:#7d2036;color:#fff;font-size:14px;min-height:44px;padding:4px 11px}
+#table{position:relative;margin:0 auto;width:100%;max-width:900px}
+#felt{position:absolute;inset:32px 34px;border-radius:999px;background:var(--felt);border:12px solid var(--rail);box-shadow:inset 0 0 0 2px #c4576d,0 10px 0 #430a18}
+#mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:#fff;width:46%}
+#mid b{display:block;font-size:38px;font-weight:900;line-height:1.1}#mid span{font-size:14px;display:block}
+.seat{position:absolute;transform:translate(-50%,-50%);width:90px;min-height:50px;padding:4px 5px;border-radius:12px;background:var(--card);line-height:1.25;text-align:center;box-shadow:0 3px 0 #0005}
+.seat i{font-style:normal;display:block;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat b{font-size:17px;font-weight:900}
+.seat.off{background:#c9a6a3;color:#4a2628}
+.seat.on{background:var(--hot);box-shadow:0 0 0 4px #fff,0 6px 0 4px #0004;z-index:2}
+.seat em{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);font-style:normal;font-size:13px;font-weight:700;white-space:nowrap;background:var(--rail);color:#fff;border-radius:9px;padding:1px 8px;z-index:3}
+.seat u{position:absolute;right:-7px;top:-9px;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--rail);font-size:13px;line-height:20px;font-weight:900;text-decoration:none;color:var(--ink)}
+</style>
+<div id="app">
+<header><div><h1>ポーカーチップ管理</h1><p id="sub"></p></div>
+<button id="undo">戻す</button><button id="openLog">記録</button><button id="openSet">設定</button></header>
+<main id="table"><div id="felt"></div><div id="mid"></div><div id="seats"></div></main>
+<style>
+#panel{background:var(--card);padding:14px 16px 18px;border-radius:20px 20px 0 0;display:grid;gap:10px;align-content:start}
+#panel h2{font-size:22px;font-weight:900;line-height:1.2}#panel p{font-size:15px;color:var(--soft)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.acts button{min-height:60px;font-size:17px;line-height:1.2;padding:4px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#amt{font-size:26px;font-weight:900;text-align:right;width:150px;flex:none}
+.chips{display:flex;justify-content:space-around;gap:4px}
+.chip{width:64px;height:64px;border-radius:50%;padding:0;color:#fff;font-weight:900;font-size:15px;border:7px dashed #fff;background:var(--c);background-clip:border-box;box-shadow:0 4px 0 #0004}
+.chip:active{transform:translateY(3px)}
+.pre button{font-size:14px;padding:4px}
+.pot{border-top:1.5px solid var(--line);padding-top:10px}.pot strong{font-size:18px}
+.wins{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.wins button[aria-pressed=true]{background:var(--hot);box-shadow:inset 0 0 0 2px var(--ink)}
+@media(min-width:820px){#app{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 350px;height:100%;min-height:560px}header{grid-column:1/-1}#panel{border-radius:20px 0 0 0;overflow:auto}#table{max-width:none}.seat{width:112px}}
+</style>
+<section id="panel" aria-live="polite"></section>
+</div>
+<style>
+dialog{border:0;border-radius:18px;background:var(--card);color:var(--ink);width:min(480px,calc(100% - 24px));max-height:88%;padding:18px;overflow:auto}
+dialog::backdrop{background:#1d0409b0}
+dialog h2{font-size:21px;font-weight:900;margin-bottom:10px}dialog h3{font-size:16px;margin:18px 0 6px}
+dialog label{display:block;font-size:14px;font-weight:700}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) 46px 46px 54px;gap:6px;margin-bottom:6px}.pl button{padding:0;font-size:14px}
+.note{font-size:14px;color:var(--soft);margin-top:6px}
+.foot{margin-top:16px}.foot button{width:100%}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
+#logs p{font-size:15px;padding:7px 0;border-bottom:1px solid var(--line)}
+</style>
+<dialog id="dlg"></dialog>
+
+<script id="engine">
+// ゲームの進行ルール(画面とは独立)。S が全状態。
+const Eng={
+ fresh(n=8){return{cfg:{sb:50,bb:100,ante:0,stack:10000},pl:Array.from({length:n},(_,i)=>Eng.mk(i+1,'席'+(i+1),10000)),nid:n+1,btn:1,hand:1,phase:'idle',street:0,turn:null,cur:0,minR:100,bb:100,sbId:null,bbId:null,log:[]}},
+ mk(id,name,stack){return{id,name,stack,buy:stack,away:false,in:false,fold:false,acted:false,seen:0,bet:0,total:0}},
+ get:(S,id)=>S.pl.find(p=>p.id===id),
+ // id の次の席から順に、条件に合う最初の人(最後に本人も調べる)
+ next(S,id,ok){const n=S.pl.length,i=S.pl.findIndex(p=>p.id===id);for(let k=1;k<=n;k++){const p=S.pl[(i+k)%n];if(ok(p))return p}return null},
+ ready:p=>p.stack>0&&!p.away,
+ live:S=>S.pl.filter(p=>p.in&&!p.fold),
+ pot:S=>S.pl.reduce((a,p)=>a+p.total,0),
+ put(p,x,ante){x=Math.min(x,p.stack);p.stack-=x;p.total+=x;if(!ante)p.bet+=x},
+ start(S){
+  const E=Eng.ready;if(S.pl.filter(E).length<2)return false;
+  if(!E(Eng.get(S,S.btn)))S.btn=Eng.next(S,S.btn,E).id;
+  for(const p of S.pl)Object.assign(p,{in:E(p),fold:false,acted:false,seen:0,bet:0,total:0});
+  const c=S.cfg,two=S.pl.filter(p=>p.in).length===2,I=p=>p.in;
+  const sb=two?Eng.get(S,S.btn):Eng.next(S,S.btn,I),bb=Eng.next(S,sb.id,I);
+  if(c.ante)for(const p of S.pl)if(p.in)Eng.put(p,c.ante,true);
+  Eng.put(sb,c.sb);Eng.put(bb,c.bb);
+  Object.assign(S,{phase:'bet',street:0,cur:c.bb,minR:c.bb,bb:c.bb,sbId:sb.id,bbId:bb.id});
+  Eng.advance(S,bb.id);return true},
+ opts(S){const p=Eng.get(S,S.turn),call=Math.min(S.cur-p.bet,p.stack),max=p.bet+p.stack;
+  const others=Eng.live(S).some(q=>q!==p&&q.stack>0);
+  const can=max>S.cur&&others&&(!p.acted||S.cur-p.seen>=S.minR);
+  return{p,call,max,min:Math.min(S.cur+S.minR,max),can}},
+ act(S,kind,to){const o=Eng.opts(S),p=o.p;
+  if(kind==='fold')p.fold=true;
+  else if(kind==='call')Eng.put(p,o.call);
+  else{if(!o.can||!(to>=o.min&&to<=o.max))return false;
+   const inc=to-S.cur;Eng.put(p,to-p.bet);S.cur=to;
+   if(inc>=S.minR){S.minR=inc;for(const q of S.pl)if(q!==p)q.acted=false}}
+  p.acted=true;p.seen=S.cur;Eng.advance(S,p.id);return true},
+ advance(S,from){const L=Eng.live(S);
+  if(L.length===1)return Eng.finish(S,[[L[0].id]],true);
+  const can=L.filter(p=>p.stack>0);let need;
+  if(can.length===1){const top=Math.max(...L.filter(p=>p!==can[0]).map(p=>p.bet));need=can[0].bet<top?can:[]}
+  else need=can.filter(p=>!p.acted||p.bet<S.cur);
+  if(need.length){S.turn=Eng.next(S,from,p=>need.includes(p)).id;return}
+  if(S.street===3||can.length<2){S.phase='show';S.turn=null;return}
+  S.street++;S.cur=0;S.minR=S.bb;for(const p of S.pl){p.bet=0;p.acted=false;p.seen=0}
+  S.turn=Eng.next(S,S.btn,p=>can.includes(p)).id},
+ // メイン/サイドポット。対象者が1人だけの分は「返却」になる
+ pots(S){const L=Eng.live(S),lv=[...new Set(L.map(p=>p.total))].sort((a,b)=>a-b);let prev=0;
+  const out=lv.map((v,i)=>{const cap=i===lv.length-1?Infinity:v;
+   const amt=S.pl.reduce((a,p)=>a+Math.min(p.total,cap)-Math.min(p.total,prev),0);prev=v;
+   return{amt,ids:L.filter(p=>p.total>=v).map(p=>p.id)}});return out.filter(p=>p.amt>0)},
+ finish(S,wins,byFold){const pots=byFold?[{amt:Eng.pot(S),ids:wins[0]}]:Eng.pots(S),got={};
+  pots.forEach((pt,i)=>{const w=pt.ids.length===1?pt.ids:wins[i],order=[];let id=S.btn;
+   for(let k=0;k<S.pl.length;k++){id=S.pl[(S.pl.findIndex(p=>p.id===id)+1)%S.pl.length].id;if(w.includes(id))order.push(id)}
+   const each=Math.floor(pt.amt/order.length);let rest=pt.amt-each*order.length;
+   for(const x of order){const g=each+(rest>0?1:0);rest--;Eng.get(S,x).stack+=g;got[x]=(got[x]||0)+g}});
+  const gains=Object.keys(got).map(id=>{const p=Eng.get(S,+id);return{name:p.name,net:got[id]-p.total}}).filter(g=>g.net>=0);
+  S.log.unshift({hand:S.hand,pot:Eng.pot(S),gains,byFold:!!byFold});S.log.length=Math.min(S.log.length,200);
+  for(const p of S.pl)Object.assign(p,{in:false,fold:false,bet:0,total:0,acted:false});
+  S.hand++;S.phase='idle';S.turn=null;S.cur=0;
+  const n=Eng.next(S,S.btn,Eng.ready);if(n)S.btn=n.id}
+};
+</script>
+<script>{
+const $=i=>document.getElementById(i),KEY='poker-chips-v1',f=n=>Number(n).toLocaleString('ja-JP');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const STREET=['プリフロップ','フロップ','ターン','リバー'];
+let S,past=[],raise=null,wins=[],dlg=$('dlg'),armed=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,past:past.slice(-40)}))}catch{}};
+// すべての変更はここを通す: 変更前を保存して「戻す」で復元
+const change=fn=>{const b=JSON.stringify(S);if(fn()===false){S=JSON.parse(b);return}past.push(b);if(past.length>150)past.shift();raise=null;wins=[];save();draw()};
+const seats=()=>{const n=S.pl.length;return S.pl.map((p,i)=>{
+  const a=2*Math.PI*i/n,sx=-Math.sin(a),sy=Math.cos(a),pw=(v,e)=>Math.sign(v)*Math.abs(v)**e;
+  const x=pw(sx,.6),y=pw(sy,.85),out=S.phase==='idle'?!Eng.ready(p):!p.in||p.fold;
+  const tag=S.phase==='idle'?(p.stack<=0?'チップなし':p.away?'離席中':''):!p.in?'不参加':p.fold?'フォールド':p.stack===0?'オールイン':p.bet&&S.phase==='bet'?f(p.bet):'';
+  return `<button class="seat${out?' off':''}${p.id===S.turn?' on':''}" data-seat="${p.id}" style="left:calc(50% + (50% - 54px)*${x.toFixed(3)});top:calc(50% + (50% - 42px)*${y.toFixed(3)})"><i>${esc(p.name)}</i><b>${f(p.stack)}</b>${tag?`<em>${tag}</em>`:''}${p.id===S.btn?'<u title="ディーラー">D</u>':''}</button>`}).join('')};
+const draw=()=>{
+ const c=S.cfg;$('sub').textContent=`${S.hand}ハンド目　${f(c.sb)}/${f(c.bb)}${c.ante?` アンティ${f(c.ante)}`:''}`;
+ $('undo').disabled=!past.length;$('seats').innerHTML=seats();
+ $('mid').innerHTML=S.phase==='idle'?'<span>次のハンド待ち</span>':`<span>${S.phase==='show'?'ショーダウン':STREET[S.street]}</span><b>${f(Eng.pot(S))}</b><span>ポット</span>`;
+ panel()};
+const chipSet=()=>{const d=[1,5,25,100,500,1000,5000,10000,50000,100000,500000],col=['#8a7a74','#b3262e','#1f7a4d','#26262b','#6a3a9c','#c26a00','#1d5fa8','#a3216f','#54616b','#7a4a1e','#0c6b70'];
+ let i=d.findLastIndex(v=>v<=Math.max(S.cfg.sb,1));i=Math.min(Math.max(i,0),d.length-4);return d.slice(i,i+4).map((v,k)=>[v,col[i+k]])};
+const short=v=>v>=10000?v/10000+'万':f(v);
+const panel=()=>{const P=$('panel');
+ if(S.phase==='idle'){const l=S.log[0],n=S.pl.filter(Eng.ready).length;
+  P.innerHTML=`<h2>${l?`${esc(l.gains.map(g=>`${g.name} +${f(g.net)}`).join('、')||'引き分け')}`:'ゲームを始めましょう'}</h2><p>${l?`${l.hand}ハンド目の結果。`:''}席をタップすると、名前、リバイ、離席、ディーラー位置を変更できます。</p><button class="go" id="deal" style="min-height:60px;font-size:18px" ${n<2?'disabled':''}>${n<2?'参加できる人が2人必要です':'ハンドを開始(ブラインド自動徴収)'}</button>`;return}
+ if(S.phase==='show'){const pots=Eng.pots(S);let side=0;const real=pots.filter(p=>p.ids.length>1).length;
+  P.innerHTML='<h2>勝者をタップ</h2><p>残りのボードを開いて手札を比べます。複数選ぶとポットを分け合います。</p>'+pots.map((pt,i)=>{
+   if(pt.ids.length<2)return `<div class="pot"><strong>${f(pt.amt)}</strong> は ${esc(Eng.get(S,pt.ids[0]).name)} に戻ります</div>`;
+   const nm=real<2?'ポット':side++?`サイドポット${side-1}`:'メインポット';
+   return `<div class="pot"><strong>${nm} ${f(pt.amt)}</strong><div class="wins">${pt.ids.map(id=>`<button data-win="${i},${id}" aria-pressed="${!!wins[i]?.includes(id)}">${esc(Eng.get(S,id).name)}</button>`).join('')}</div></div>`}).join('')
+   +`<button class="go" id="pay" ${pots.every((p,i)=>p.ids.length<2||wins[i]?.length)?'':'disabled'}>チップを配る</button>`;return}
+ const o=Eng.opts(S),p=o.p;
+ if(raise===null){P.innerHTML=`<div><h2>${esc(p.name)} の番</h2><p>残り ${f(p.stack)}${o.call?`　コールに ${f(o.call)} 必要`:''}</p></div><div class="row acts"><button data-act="fold">フォールド</button><button data-act="call">${o.call?`${o.call===p.stack?'オールイン':'コール'}<br>${f(o.call)}`:'チェック'}</button><button class="go" id="openRaise" ${o.can?'':'disabled'}>${S.cur?'レイズ':'ベット'}</button></div>`;return}
+ P.innerHTML=`<div class="head"><div><h2>${esc(p.name)}</h2><p id="hint"></p></div><input id="amt" inputmode="numeric" aria-label="このラウンドの合計ベット額" value="${raise}"></div>
+ <div class="chips">${chipSet().map(([v,c])=>`<button class="chip" style="--c:${c}" data-chip="${v}" aria-label="${f(v)}を足す">${short(v)}</button>`).join('')}</div>
+ <div class="row pre"><button data-pre="0">最小</button><button data-pre=".5">½ポット</button><button data-pre="1">ポット</button><button data-pre="max">オールイン</button></div>
+ <div class="row"><button id="back">やめる</button><button class="go" id="doRaise" style="flex:2"></button></div>`;hint()};
+const hint=()=>{const o=Eng.opts(S),ok=raise>=o.min&&raise<=o.max;$('hint').textContent=ok?`合計額(最小 ${f(o.min)})`:raise<o.min?`最小は ${f(o.min)}`:`最大は ${f(o.max)}`;
+ $('doRaise').disabled=!ok;$('doRaise').textContent=raise===o.max?`オールイン ${f(raise)}`:`${f(raise||0)} ${S.cur?'にレイズ':'をベット'}`};
+const setRaise=v=>{const o=Eng.opts(S);raise=Math.round(Math.min(o.max,Math.max(o.min,v)));$('amt').value=raise;hint()};
+const num=(i,min)=>{const v=Math.floor(Number($(i).value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[^\d.]/g,'')));return Number.isFinite(v)?Math.max(min,v):min};
+const show=h=>{armed=null;dlg.innerHTML=h;if(!dlg.open)dlg.showModal();dlg.scrollTop=0};
+const foot='<div class="foot"><button data-close>閉じる</button></div>';
+const seatDlg=id=>{const p=Eng.get(S,id),idle=S.phase==='idle';show(`<h2>${esc(p.name)}</h2><label>名前<input id="pn" maxlength="12" value="${esc(p.name)}"></label>
+ ${idle?`<label style="margin-top:10px">持ちチップ<input id="ps" inputmode="numeric" value="${p.stack}"></label><p class="note">ここで直した分は購入額に含めません。</p>
+ <div class="two" style="margin-top:12px"><button data-rebuy="${id}">リバイ +${f(S.cfg.stack)}</button><button data-away="${id}">${p.away?'席に戻る':'離席する'}</button><button data-btn="${id}" ${p.id===S.btn||!Eng.ready(p)?'disabled':''}>ディーラーにする</button><button data-close>キャンセル</button></div>`:'<p class="note">チップの修正やリバイは、ハンドが終わってからできます。</p>'}
+ <div class="foot"><button class="go" data-savep="${id}">保存</button></div>`)};
+const setDlg=()=>{const c=S.cfg,idle=S.phase==='idle';show(`<h2>設定</h2><div class="two"><label>スモールブラインド<input id="c-sb" inputmode="numeric" value="${c.sb}"></label><label>ビッグブラインド<input id="c-bb" inputmode="numeric" value="${c.bb}"></label><label>アンティ(1人分)<input id="c-ante" inputmode="numeric" value="${c.ante}"></label><label>開始/リバイのチップ<input id="c-stack" inputmode="numeric" value="${c.stack}"></label></div>
+ <p class="note">次のハンドから反映します。</p><button id="dbl" style="margin-top:8px">ブラインドを2倍にする</button>
+ <h3>プレイヤー(席順)</h3>${S.pl.map((p,i)=>`<div class="pl"><input id="n-${p.id}" aria-label="${i+1}番目の名前" maxlength="12" value="${esc(p.name)}"><button data-mv="${p.id},-1" aria-label="前へ" ${idle&&i?'':'disabled'}>↑</button><button data-mv="${p.id},1" aria-label="後へ" ${idle&&i<S.pl.length-1?'':'disabled'}>↓</button><button data-del="${p.id}" ${idle&&S.pl.length>2?'':'disabled'}>削除</button></div>`).join('')}
+ <button id="add" ${idle&&S.pl.length<10?'':'disabled'}>プレイヤーを追加</button>${idle?'':'<p class="note">追加、削除、席順の変更は、ハンドが終わってからできます。</p>'}
+ <div class="foot"><button class="go" id="saveSet">保存して閉じる</button></div>
+ <h3>最初からやり直す</h3><button id="reset">全員のチップを開始額に戻す</button><p class="note">名前と設定は残り、記録は消えます。</p>`)};
+const readSet=()=>{const c=S.cfg;c.sb=num('c-sb',1);c.bb=Math.max(c.sb,num('c-bb',1));c.ante=num('c-ante',0);
+ const st=num('c-stack',1);if(st!==c.stack&&S.hand===1&&S.phase==='idle')for(const p of S.pl)if(p.stack===c.stack&&p.buy===c.stack)p.stack=p.buy=st;c.stack=st;
+ for(const p of S.pl){const v=$('n-'+p.id)?.value.trim();if(v)p.name=v}};
+const logDlg=()=>show(`<h2>記録</h2><table><tr><th>名前</th><th>購入</th><th>現在</th><th>増減</th></tr>${[...S.pl].map(p=>({n:p.name,b:p.buy,s:p.stack+p.total})).sort((a,b)=>b.s-b.b-a.s+a.b).map(p=>`<tr><td>${esc(p.n)}</td><td>${f(p.b)}</td><td>${f(p.s)}</td><td><b>${p.s>p.b?'+':''}${f(p.s-p.b)}</b></td></tr>`).join('')}</table><h3>ハンド履歴</h3><div id="logs">${S.log.map(l=>`<p>${l.hand}ハンド目　ポット ${f(l.pot)}<br><b>${esc(l.gains.map(g=>`${g.name} +${f(g.net)}`).join('、')||'引き分け')}</b>${l.byFold?'(全員フォールド)':''}</p>`).join('')||'<p>まだ記録はありません。</p>'}</div>${foot}`);
+const confirm2=(b,t)=>{if(armed===b)return true;armed=b;b.textContent=t;b.classList.add('go');return false};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target===dlg)dlg.close();return}const d=b.dataset;
+ if('close' in d)dlg.close();
+ else if(d.seat)seatDlg(+d.seat);
+ else if(d.act)change(()=>Eng.act(S,d.act));
+ else if(d.chip)setRaise((raise||0)+ +d.chip);
+ else if(d.pre){const o=Eng.opts(S);setRaise(d.pre==='max'?o.max:d.pre==='0'?o.min:S.cur+d.pre*(Eng.pot(S)+o.call))}
+ else if(d.win){const[i,id]=d.win.split(',').map(Number),w=wins[i]||(wins[i]=[]),k=w.indexOf(id);k<0?w.push(id):w.splice(k,1);panel()}
+ else if(d.savep){const p=+d.savep,n=$('pn').value.trim(),s=$('ps')?num('ps',0):null;change(()=>{const q=Eng.get(S,p);if(n)q.name=n;if(s!==null)q.stack=s});dlg.close()}
+ else if(d.rebuy){change(()=>{const q=Eng.get(S,+d.rebuy);q.stack+=S.cfg.stack;q.buy+=S.cfg.stack});dlg.close()}
+ else if(d.away){change(()=>{const q=Eng.get(S,+d.away);q.away=!q.away});dlg.close()}
+ else if(d.btn){change(()=>{S.btn=+d.btn});dlg.close()}
+ else if(d.mv){const[id,k]=d.mv.split(',').map(Number);change(()=>{readSet();const i=S.pl.findIndex(p=>p.id===id);[S.pl[i],S.pl[i+k]]=[S.pl[i+k],S.pl[i]]});setDlg()}
+ else if(d.del){if(confirm2(b,'本当に')){const id=+d.del;change(()=>{readSet();if(S.btn===id)S.btn=Eng.next(S,id,()=>true).id;S.pl=S.pl.filter(p=>p.id!==id)});setDlg()}}
+ else switch(b.id){
+  case'undo':if(past.length){S=JSON.parse(past.pop());raise=null;wins=[];save();draw()}break;
+  case'openLog':logDlg();break;case'openSet':setDlg();break;
+  case'deal':change(()=>Eng.start(S));break;
+  case'pay':{const w=wins;change(()=>Eng.finish(S,w));break}
+  case'openRaise':raise=Eng.opts(S).min;panel();break;case'back':raise=null;panel();break;
+  case'doRaise':{const r=raise;change(()=>Eng.act(S,'raise',r));break}
+  case'dbl':$('c-sb').value=num('c-sb',1)*2;$('c-bb').value=num('c-bb',1)*2;$('c-ante').value=num('c-ante',0)*2;break;
+  case'add':change(()=>{readSet();S.pl.push(Eng.mk(S.nid,'席'+S.nid,S.cfg.stack));S.nid++});setDlg();break;
+  case'saveSet':change(readSet);dlg.close();break;
+  case'reset':if(confirm2(b,'もう一度押すとやり直します')){change(()=>{readSet();const o=S;S=Eng.fresh(0);S.cfg=o.cfg;S.nid=o.nid;S.pl=o.pl.map(p=>Eng.mk(p.id,p.name,o.cfg.stack));S.btn=S.pl[0].id});dlg.close()}
+ }});
+document.addEventListener('input',e=>{if(e.target.id==='amt'){raise=num('amt',0);hint()}});
+const boot=d=>{let v=d?.S?d:null;if(!v)try{v=JSON.parse(localStorage.getItem(KEY))}catch{}
+ S=v?.S||Eng.fresh();past=v?.past||[];draw()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,past:past.slice(-40)}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}</script>
+</body></html>
