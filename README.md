@@ -12,13 +12,20 @@
 
 ## 使い方
 
-`index.html` をブラウザで開きます。ビルドは不要です。フォントだけ Google Fonts から読み込み、オフラインでは端末のフォントで表示します。
+https://toshiki18.github.io/poker-chips/ を開きます。一度開けばオフラインでも動きます。
+
+ホーム画面に追加すると、アプリとして全画面で使えます。
+
+- iPhone: Safari の共有ボタン →「ホーム画面に追加」
+- Android: Chrome のメニュー →「ホーム画面に追加」または「アプリをインストール」
 
 データはブラウザの localStorage に保存され、別の端末には引き継がれません。
 
 ## 構成
 
 - `index.html`: アプリ本体。`<script id="engine">` が進行ルール、次の `<script>` が画面
+- `manifest.webmanifest`、`icons/`: アプリ名とアイコン
+- `sw.js`: オフライン対応
 - `test/engine.test.js`: ランダムなハンドを進め、チップの合計が変わらないことなどを確認
 
 ```sh

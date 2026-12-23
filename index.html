@@ -2,12 +2,19 @@
 <html lang="ja"><head><meta charset="utf-8">
 <title>ポーカーチップ管理</title>
 <meta name="claude:search" content="A poker chip tracker that replaces physical chips for a home game, in Japanese. One phone or tablet sits on the table and runs betting for 2 to 10 players: blinds, antes, call, raise, all-in, side pots, split pots, rebuys and undo. Looks like a claret felt poker table with seats around the pot. Also called a virtual poker chips app or pot calculator.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5a0f22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="チップ管理">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <style>
 :root{color-scheme:light;--bg:#5a0f22;--felt:#93203a;--rail:#32110f;--card:#fffaf3;--ink:#2a1113;--soft:#775a57;--line:#e6d5c8;--hot:#ffd84a;--go:#93203a}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%}html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
 button,input{font:inherit;color:inherit}
 button{min-height:46px;border:0;border-radius:12px;padding:6px 12px;background:#f0e2d6;font-weight:700;cursor:pointer;touch-action:manipulation}
@@ -19,7 +26,7 @@ h1,h2,p{margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-#app{min-height:100%;display:grid;grid-template:auto minmax(395px,1fr) auto/minmax(0,1fr)}
+#app{min-height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);display:grid;grid-template:auto minmax(395px,1fr) auto/minmax(0,1fr)}
 header{display:flex;align-items:center;gap:8px;padding:8px 12px;color:#fff}
 header div{flex:1}h1{font-size:17px;font-weight:900;line-height:1.3}#sub{font-size:13px;opacity:.9}
 header button{background:#7d2036;color:#fff;font-size:14px;min-height:44px;padding:4px 11px}
@@ -40,7 +47,7 @@ header button{background:#7d2036;color:#fff;font-size:14px;min-height:44px;paddi
 <button id="undo">戻す</button><button id="openLog">記録</button><button id="openSet">設定</button></header>
 <main id="table"><div id="felt"></div><div id="mid"></div><div id="seats"></div></main>
 <style>
-#panel{background:var(--card);padding:14px 16px 18px;border-radius:20px 20px 0 0;display:grid;gap:10px;align-content:start}
+#panel{background:var(--card);padding:14px 16px calc(18px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;display:grid;gap:10px;align-content:start}
 #panel h2{font-size:22px;font-weight:900;line-height:1.2}#panel p{font-size:15px;color:var(--soft)}
 .row{display:flex;gap:8px}.row>*{flex:1}
 .acts button{min-height:60px;font-size:17px;line-height:1.2;padding:4px}
@@ -216,5 +223,6 @@ const boot=d=>{let v=d?.S?d:null;if(!v)try{v=JSON.parse(localStorage.getItem(KEY
  S=v?.S||Eng.fresh();past=v?.past||[];draw()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,past:past.slice(-40)}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }</script>
 </body></html>
